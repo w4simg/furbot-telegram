@@ -1,0 +1,17 @@
+# Environment variables and secrets
+.env
+*.env
+
+# Local database fallback
+db_fallback.json
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
