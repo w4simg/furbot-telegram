@@ -113,7 +113,8 @@ class UsernameRemover:
         """Restores original profile picture if backup exists."""
         if not self.original_pfp_bytes:
             return False
-        return self.change_profile_picture_bytes(sessionid, self.original_pfp_bytes)
+        success, _ = self.change_profile_picture_bytes(sessionid, self.original_pfp_bytes)
+        return success
 
     def change_profile_picture_bytes(self, sessionid, img_bytes, csrf_token=None):
         url = "https://www.instagram.com/accounts/web_change_profile_picture/"
@@ -121,6 +122,7 @@ class UsernameRemover:
 
         headers = {
             "X-Requested-With": "XMLHttpRequest",
+            "X-IG-App-ID": "936535431",
             "Referer": "https://www.instagram.com/accounts/edit/",
             "X-CSRFToken": csrf,
             "Cookie": f"sessionid={sessionid}; csrftoken={csrf};"
@@ -133,12 +135,15 @@ class UsernameRemover:
             r = self.session.post(url, headers=headers, files=files, timeout=20)
             if r.status_code == 200:
                 try:
-                    return r.json().get("status") == "ok"
+                    data = r.json()
+                    if data.get("status") == "ok":
+                        return True, "OK"
+                    return False, f"Status: {data.get('status')} - {data.get('message', 'Failed')}"
                 except Exception:
-                    return True
-            return False
-        except Exception:
-            return False
+                    return True, "OK"
+            return False, f"HTTP {r.status_code}"
+        except Exception as e:
+            return False, str(e)
 
     def change_profile_pictures(self, sessionid, progress_callback=None, stop_check=None, auto_restore=True):
         """
@@ -163,6 +168,7 @@ class UsernameRemover:
         change = 0
         errors = 0
         img_index = 0
+        last_error = None
 
         while change < self.total_changes:
             if stop_check and stop_check():
@@ -170,12 +176,14 @@ class UsernameRemover:
                 break
 
             img_bytes = self.cached_images[img_index % len(self.cached_images)]
-            success = self.change_profile_picture_bytes(sessionid, img_bytes, csrf_token=csrf)
+            success, err_reason = self.change_profile_picture_bytes(sessionid, img_bytes, csrf_token=csrf)
 
             if success:
                 change += 1
+                last_error = None
             else:
                 errors += 1
+                last_error = err_reason
 
             img_index += 1
 
@@ -187,8 +195,9 @@ class UsernameRemover:
                 filled = int(progress * bar_length)
                 bar = "█" * filled + "░" * (bar_length - filled)
                 percent = int(progress * 100)
+                err_str = f" ({last_error})" if last_error else ""
                 sys.stdout.write(
-                    f"\r[{bar}] {percent}% | Changes: {change}/{self.total_changes} | Errors: {errors}"
+                    f"\r[{bar}] {percent}% | Changes: {change}/{self.total_changes} | Errors: {errors}{err_str}"
                 )
                 sys.stdout.flush()
 
