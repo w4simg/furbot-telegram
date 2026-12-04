@@ -18,9 +18,9 @@ except ImportError:
 # Read configuration from env
 MONGO_URI = os.getenv(
     "MONGO_URI",
-    "mongodb+srv://w4simpy_db_user:uiatytlIEyk47tnt@furemover.ereiufe.mongodb.net/?appName=furemover"
+    "put_your_uri_here"
 )
-ADMIN_ID = int(os.getenv("ADMIN_ID", "1447828370"))
+ADMIN_ID = int(os.getenv("ADMIN_ID", "here_telegram_id"))
 
 
 class DatabaseManager:
